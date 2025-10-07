@@ -9,34 +9,28 @@
 #include "particles.h"
 
 #define ATTRACT_CONSTANT 1.f
-#define REPEL_CONSTANT 1.f
+#define REPEL_CONSTANT 1e-3f
 
 using namespace std;
 
 float get_pos_angle( float x1, float y1, float x2, float y2 ) { 
     /// Returns the angle of particle 2 from particle 1 measured from positive x
-    if ( x2 == x1 && y2 < y1) {
-        return -PI/2;
-    }
-    if ( x2 == x1 && y2 >= y1) {
-        return PI/2;
-    }
     
-    float alpha = atan((y2-y1)/(x2-x1));
-    if ( x2 < x1 ) alpha += PI;
+    return atan2(y2-y1,x2-x1); //does quadrant correction by itself
 
-    return alpha;
 }
 
 float euclidian_distance( float x1, float y1, float x2, float y2 ) {
-    return sqrt( pow(x1+x2, 2.) + pow(y1+y2, 2.) );
+    float d = sqrt( pow(x1-x2, 2.) + pow(y1-y2, 2.) );
+    return max(d, 1.0f);
 }
 
 void apply_attraction_force(Particle& p1, Particle& p2) {
     float d = euclidian_distance(p1.pos_x, p1.pos_y, p2.pos_x, p2.pos_y);
     float alpha = get_pos_angle(p1.pos_x, p1.pos_y, p2.pos_x, p2.pos_y);
-    float f = ATTRACT_CONSTANT * p1.mass * p2.mass / pow(d, 2.);
-    cout << alpha << " " << d << " " << f << endl;
+    float f_attract = ATTRACT_CONSTANT * p1.mass * p2.mass / pow(d, 2.);
+    float f_repel= REPEL_CONSTANT * p1.mass * p2.mass * (log(d) - 1);
+    float f = min(f_attract, f_repel);
     
     // apply forces
     Vector2 force_vector = Vector2{f*cos(alpha), f*sin(alpha)};
@@ -47,7 +41,7 @@ void apply_attraction_force(Particle& p1, Particle& p2) {
 int main() {
     int mon_height = GetMonitorHeight(0);
     int mon_width = GetMonitorWidth(0);
-    InitWindow(2000, 1500, "TestingGrounds");
+    InitWindow(1500, 900, "TestingGrounds");
     //InitWindow(MonWidth, MonHeight, "TestingGrounds");
     
     SetTargetFPS(60);
@@ -56,9 +50,9 @@ int main() {
     int scr_width = GetScreenWidth();
 
     // define particle parameters
-    int particle_size = 15;
-    int particle_count = 3;
-    float particle_mass = 1e4;
+    int particle_size = 5;
+    int particle_count = 2;
+    float particle_mass = 1000;
 
     // particles creation
     random_device dev;
@@ -71,34 +65,20 @@ int main() {
         particles.push_back(
             Particle(rand_width(rng), 
             rand_height(rng), 
-            particle_size, 
-            particle_mass*i)
+            particle_size*(i+1), 
+            particle_mass*(i+1))
         );
     }
 
     //Texture2D hud = LoadTexture("/home/firefly/Documents/Dev/C++/src/assets/bg.jpg");
     // Game Loop
     while(!WindowShouldClose()) {
-        // Event Handling
-        /*         if (IsKeyDown(KEY_RIGHT)) {
-            player.move_right(player.speed);
-        }
-        if (IsKeyDown(KEY_LEFT)) {
-            player.move_left(player.speed);
-        }
-        if (IsKeyDown(KEY_UP)) {
-            player.move_up(player.speed);
-        }
-        if (IsKeyDown(KEY_DOWN)) {
-            player.move_down(player.speed);
-        } */
 
         // Adding Forces
         for (int i = 0; i < particle_count-1; i++) {
             for (int j = i+1; j < particle_count; j++) {
                 apply_attraction_force(particles.at(i), particles.at(j));
             }
-            cout << particles.at(i).velocity.x << endl;
         }
 
         // Updating Positions

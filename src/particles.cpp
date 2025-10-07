@@ -44,12 +44,11 @@ void Particle::update() {
 
 void Particle::add_force(Vector2 force) {
     total_force = Vector2Add(total_force, force);
+    std::cout << "Force Added: " << force.x << " " << force.y << std::endl;
     color = RED;
-    std::cout << "force added! " << total_force.x << " " << total_force.y << std::endl;
 }
 
 void Particle::apply_force() {
     Vector2 a = Vector2Scale(total_force, 1./mass);
     velocity = Vector2Add(velocity, a);
-    std::cout << "forces applied! " << total_force.x << std::endl;
 }
